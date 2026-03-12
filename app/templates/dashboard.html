@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - AI Tender Management{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block top_actions %}
+<form method="post" action="/tenders/aggregate" style="display:inline">
+    <button type="submit" class="btn btn-primary">Fetch New Tenders</button>
+</form>
+{% endblock %}
+
+{% block content %}
+<!-- Stats Overview -->
+<div class="stats-grid">
+    <div class="stat-card primary">
+        <div class="label">Open Tenders</div>
+        <div class="value">{{ summary.open_tenders }}</div>
+        <div class="sub">Available for bidding</div>
+    </div>
+    <div class="stat-card warning">
+        <div class="label">Closing Soon</div>
+        <div class="value">{{ summary.closing_soon }}</div>
+        <div class="sub">Within 24 hours</div>
+    </div>
+    <div class="stat-card success">
+        <div class="label">Submitted (This Month)</div>
+        <div class="value">{{ summary.this_month.submitted }}</div>
+        <div class="sub">{{ summary.this_month.awarded }} awarded</div>
+    </div>
+    <div class="stat-card">
+        <div class="label">All-Time Win Rate</div>
+        <div class="value">{{ summary.all_time.win_rate }}%</div>
+        <div class="sub">{{ summary.all_time.total_submitted }} total submitted</div>
+    </div>
+</div>
+
+<div class="two-col">
+    <!-- Recent Open Tenders -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Upcoming Deadlines</h3>
+            <a href="/tenders" class="btn btn-outline btn-sm">View All</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tender</th>
+                        <th>Source</th>
+                        <th>Deadline</th>
+                        <th>Value</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in open_tenders %}
+                    <tr>
+                        <td>
+                            <a href="/tenders/{{ t.id }}" style="text-decoration:none;color:var(--primary)">
+                                <div class="truncate" style="max-width:250px">{{ t.title }}</div>
+                                <div style="font-size:.7rem;color:var(--text-secondary)">{{ t.tender_id }}</div>
+                            </a>
+                        </td>
+                        <td>
+                            <span class="badge badge-source">{{ t.source.value if t.source else 'Manual' }}</span>
+                            {% if t.is_international %}
+                            <span class="badge badge-intl">Intl</span>
+                            {% else %}
+                            <span class="badge badge-india">India</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if t.submission_deadline %}
+                            {{ t.submission_deadline.strftime('%d %b %Y') }}
+                            {% set days = ((t.submission_deadline - now()).days) if t.submission_deadline else 0 %}
+                            <div style="font-size:.7rem;color:{% if days <= 1 %}var(--danger){% elif days <= 3 %}var(--warning){% else %}var(--text-secondary){% endif %}">
+                                {% if days < 0 %}Closed{% elif days == 0 %}Today{% elif days == 1 %}Tomorrow{% else %}{{ days }} days{% endif %}
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td style="white-space:nowrap">
+                            {% if t.estimated_value %}
+                            {{ "{:,.0f}".format(t.estimated_value) }} {{ t.currency }}
+                            {% else %}N/A{% endif %}
+                        </td>
+                        <td><span class="badge badge-{{ t.status.value.replace('_','-') if t.status else 'open' }}">{{ t.status.value if t.status else 'open' }}</span></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="empty-state">No open tenders. Click "Fetch New Tenders" to aggregate.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Alerts & Reminders -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Alerts & Reminders</h3>
+            <a href="/alerts" class="btn btn-outline btn-sm">View All</a>
+        </div>
+        <div class="card-body">
+            {% for alert in alerts[:5] %}
+            <div class="alert {% if alert.reminder_type.value == '1_day_before_closing' %}alert-warning{% elif alert.reminder_type.value == 'missed_tender' %}alert-danger{% elif alert.reminder_type.value == 'pre_bid_meeting' %}alert-info{% else %}alert-success{% endif %}">
+                <div class="message">{{ alert.message }}</div>
+                <div class="time">{{ alert.created_at.strftime('%d %b') if alert.created_at else '' }}</div>
+            </div>
+            {% empty %}
+            <div class="empty-state">
+                <div class="icon-lg">&#9888;</div>
+                <p>No active alerts</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Quick Features -->
+<div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+    <div class="card">
+        <div class="card-body" style="text-align:center; padding:2rem;">
+            <div style="font-size:2rem;margin-bottom:.5rem;">&#9989;</div>
+            <h3>AI Eligibility Reports</h3>
+            <p style="color:var(--text-secondary);font-size:.85rem;margin:.75rem 0;">Auto-check if you qualify for each tender based on your company profile.</p>
+            <a href="/tenders" class="btn btn-primary btn-sm">Check Tenders</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body" style="text-align:center; padding:2rem;">
+            <div style="font-size:2rem;margin-bottom:.5rem;">&#9733;</div>
+            <h3>Competitor Insights</h3>
+            <p style="color:var(--text-secondary);font-size:.85rem;margin:.75rem 0;">Analyze competitor behavior, win rates, and bidding patterns.</p>
+            <a href="/competitors" class="btn btn-primary btn-sm">View Competitors</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body" style="text-align:center; padding:2rem;">
+            <div style="font-size:2rem;margin-bottom:.5rem;">&#9650;</div>
+            <h3>L1 Quote Prediction</h3>
+            <p style="color:var(--text-secondary);font-size:.85rem;margin:.75rem 0;">AI-predicted optimal bid range based on historical trends.</p>
+            <a href="/tenders" class="btn btn-primary btn-sm">Get Predictions</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

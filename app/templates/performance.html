@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Performance Tracking - AI Tender Management{% endblock %}
+{% block page_title %}Performance Dashboard{% endblock %}
+
+{% block content %}
+<!-- Key Metrics -->
+<div class="stats-grid">
+    <div class="stat-card primary">
+        <div class="label">Total Tenders Tracked</div>
+        <div class="value">{{ metrics.total_tenders_tracked }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="label">Submitted</div>
+        <div class="value">{{ metrics.total_submitted }}</div>
+    </div>
+    <div class="stat-card success">
+        <div class="label">Awarded</div>
+        <div class="value">{{ metrics.total_awarded }}</div>
+    </div>
+    <div class="stat-card danger">
+        <div class="label">Rejected</div>
+        <div class="value">{{ metrics.total_rejected }}</div>
+    </div>
+    <div class="stat-card warning">
+        <div class="label">Win Rate</div>
+        <div class="value">{{ metrics.win_rate }}%</div>
+    </div>
+</div>
+
+<!-- Financial Summary -->
+<div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+    <div class="stat-card">
+        <div class="label">Total Bid Value</div>
+        <div class="value" style="font-size:1.3rem">{{ "{:,.0f}".format(metrics.total_bid_value) }}</div>
+        <div class="sub">Across all submissions</div>
+    </div>
+    <div class="stat-card success">
+        <div class="label">Total Won Value</div>
+        <div class="value" style="font-size:1.3rem">{{ "{:,.0f}".format(metrics.total_won_value) }}</div>
+        <div class="sub">Value of awarded tenders</div>
+    </div>
+    <div class="stat-card">
+        <div class="label">Average Bid Amount</div>
+        <div class="value" style="font-size:1.3rem">{{ "{:,.0f}".format(metrics.avg_bid_amount) }}</div>
+    </div>
+</div>
+
+<div class="two-col">
+    <!-- Monthly Submissions -->
+    <div class="card">
+        <div class="card-header"><h3>Monthly Submissions</h3></div>
+        <div class="card-body">
+            {% if metrics.submissions_by_month %}
+            {% for month, count in metrics.submissions_by_month.items() %}
+            <div style="display:flex;align-items:center;gap:1rem;margin-bottom:.5rem">
+                <span style="width:80px;font-size:.8rem;color:var(--text-secondary)">{{ month }}</span>
+                <div style="flex:1;height:24px;background:var(--bg);border-radius:4px;overflow:hidden">
+                    <div style="height:100%;background:var(--primary);width:{{ (count / (metrics.submissions_by_month.values()|max or 1)) * 100 }}%;border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding-right:.5rem;color:#fff;font-size:.75rem;font-weight:600">
+                        {{ count }}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state"><p>No submission data yet.</p></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Status Breakdown -->
+    <div class="card">
+        <div class="card-header"><h3>Results by Status</h3></div>
+        <div class="card-body">
+            {% if metrics.results_by_status %}
+            {% for status, count in metrics.results_by_status.items() %}
+            <div style="display:flex;justify-content:space-between;padding:.5rem 0;border-bottom:1px solid var(--border)">
+                <span class="badge badge-{{ status }}">{{ status.replace('_',' ').title() }}</span>
+                <span style="font-weight:600">{{ count }}</span>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state"><p>No results data yet.</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Source & Category Breakdown -->
+<div class="two-col">
+    <div class="card">
+        <div class="card-header"><h3>Submissions by Source</h3></div>
+        <div class="card-body">
+            {% if metrics.source_breakdown %}
+            {% for source, count in metrics.source_breakdown.items() %}
+            <div style="display:flex;justify-content:space-between;padding:.5rem 0;border-bottom:1px solid var(--border)">
+                <span class="badge badge-source">{{ source }}</span>
+                <span style="font-weight:600">{{ count }}</span>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state"><p>No source data.</p></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h3>Category Performance</h3></div>
+        <div class="card-body">
+            {% if metrics.category_performance %}
+            <table>
+                <thead>
+                    <tr><th>Category</th><th>Submitted</th><th>Won</th><th>Rejected</th></tr>
+                </thead>
+                <tbody>
+                    {% for cat, data in metrics.category_performance.items() %}
+                    <tr>
+                        <td>{{ cat }}</td>
+                        <td>{{ data.submitted }}</td>
+                        <td style="color:var(--success);font-weight:600">{{ data.won }}</td>
+                        <td style="color:var(--danger)">{{ data.rejected }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state"><p>No category data yet.</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

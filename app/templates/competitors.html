@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Competitor Analysis - AI Tender Management{% endblock %}
+{% block page_title %}Competitor Insights{% endblock %}
+
+{% block content %}
+<!-- Market Overview -->
+<div class="stats-grid">
+    <div class="stat-card primary">
+        <div class="label">Total Competitors Tracked</div>
+        <div class="value">{{ market.total_competitors }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="label">Avg Bids Per Tender</div>
+        <div class="value">{{ market.avg_bids_per_tender }}</div>
+    </div>
+    <div class="stat-card {% if market.price_trend == 'decreasing' %}success{% elif market.price_trend == 'increasing' %}danger{% else %}warning{% endif %}">
+        <div class="label">Price Trend</div>
+        <div class="value" style="font-size:1.2rem">{{ market.price_trend | title }}</div>
+        <div class="sub">{% if market.price_trend == 'decreasing' %}More competitive{% elif market.price_trend == 'increasing' %}Less competitive{% else %}Stable market{% endif %}</div>
+    </div>
+</div>
+
+<!-- Category Competition -->
+{% if market.category_competition %}
+<div class="card">
+    <div class="card-header"><h3>Competition by Category</h3></div>
+    <div class="card-body">
+        <div style="display:flex;gap:1rem;flex-wrap:wrap">
+            {% for cat, count in market.category_competition.items() %}
+            <div style="background:var(--bg);padding:.75rem 1.25rem;border-radius:var(--radius);text-align:center">
+                <div style="font-weight:600;font-size:1.2rem;color:var(--primary)">{{ count }}</div>
+                <div style="font-size:.75rem;color:var(--text-secondary)">{{ cat }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Competitors Table -->
+<div class="card">
+    <div class="card-header"><h3>All Competitors</h3></div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Total Bids</th>
+                    <th>Wins</th>
+                    <th>Win Rate</th>
+                    <th>Avg Bid Amount</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in competitors %}
+                <tr>
+                    <td style="font-weight:600">{{ c.name }}</td>
+                    <td><span class="badge badge-source">{{ c.category or 'N/A' }}</span></td>
+                    <td>{{ c.total_bids }}</td>
+                    <td>{{ c.total_wins }}</td>
+                    <td>
+                        <div class="score-meter">
+                            <div class="meter-bar" style="width:60px">
+                                <div class="meter-fill {% if c.win_rate >= 40 %}high{% elif c.win_rate >= 25 %}medium{% else %}low{% endif %}" style="width:{{ c.win_rate }}%"></div>
+                            </div>
+                            <span style="font-size:.8rem">{{ c.win_rate }}%</span>
+                        </div>
+                    </td>
+                    <td>{% if c.avg_bid_amount %}{{ "{:,.0f}".format(c.avg_bid_amount) }}{% else %}N/A{% endif %}</td>
+                    <td><a href="/competitors/{{ c.id }}" class="btn btn-outline btn-sm">View Details</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="empty-state">No competitors tracked yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Top Competitors -->
+{% if market.top_competitors %}
+<div class="card">
+    <div class="card-header"><h3>Top Performers (by Win Rate)</h3></div>
+    <div class="card-body">
+        <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));">
+            {% for tc in market.top_competitors[:6] %}
+            <div style="background:var(--bg);padding:1rem;border-radius:var(--radius)">
+                <h4 style="font-size:.9rem;margin-bottom:.5rem">{{ tc.competitor_name }}</h4>
+                <div style="font-size:.8rem;color:var(--text-secondary)">
+                    <div>Win Rate: <strong style="color:var(--success)">{{ tc.win_rate }}%</strong></div>
+                    <div>Total Bids: {{ tc.total_bids }} | Wins: {{ tc.wins }}</div>
+                    <div>Avg Bid: {{ "{:,.0f}".format(tc.avg_bid_amount) }}</div>
+                    <div>Trend: <span style="color:{% if tc.recent_trend == 'aggressive' %}var(--danger){% elif tc.recent_trend == 'conservative' %}var(--success){% else %}var(--text-secondary){% endif %}">{{ tc.recent_trend }}</span></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

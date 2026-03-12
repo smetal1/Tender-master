@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Alerts & Reminders - AI Tender Management{% endblock %}
+{% block page_title %}Alerts & Reminders{% endblock %}
+
+{% block content %}
+<div style="max-width:800px">
+    {% for alert in alerts %}
+    <div class="alert {% if alert.reminder_type.value == '1_day_before_closing' %}alert-warning{% elif alert.reminder_type.value == 'missed_tender' %}alert-danger{% elif alert.reminder_type.value == 'pre_bid_meeting' %}alert-info{% else %}alert-success{% endif %}">
+        <div>
+            <div style="font-size:.7rem;font-weight:600;text-transform:uppercase;margin-bottom:.25rem;color:var(--text-secondary)">
+                {{ alert.reminder_type.value.replace('_', ' ').title() }}
+            </div>
+            <div class="message">{{ alert.message }}</div>
+            <div style="font-size:.7rem;color:var(--text-secondary);margin-top:.25rem">
+                {{ alert.remind_at.strftime('%d %b %Y, %H:%M') if alert.remind_at else '' }}
+                {% if alert.tender_id %} | <a href="/tenders/{{ alert.tender_id }}" style="color:var(--primary)">View Tender</a>{% endif %}
+            </div>
+        </div>
+        <form method="post" action="/alerts/{{ alert.id }}/dismiss" style="flex-shrink:0">
+            <button type="submit" class="btn btn-outline btn-sm">Dismiss</button>
+        </form>
+    </div>
+    {% empty %}
+    <div class="empty-state" style="margin-top:3rem">
+        <div class="icon-lg">&#9888;</div>
+        <h3>No Active Alerts</h3>
+        <p style="margin-top:.5rem">All caught up! Alerts appear here for:<br>
+        - 1-day tender closing reminders<br>
+        - Pre-bid meeting alerts<br>
+        - Missed tender notifications<br>
+        - Result announcements</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

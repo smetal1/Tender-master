@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}{{ competitor.name }} - Competitor Analysis{% endblock %}
+{% block page_title %}{{ competitor.name }}{% endblock %}
+
+{% block content %}
+<!-- Overview Stats -->
+<div class="stats-grid">
+    <div class="stat-card primary">
+        <div class="label">Total Bids</div>
+        <div class="value">{{ insight.total_bids }}</div>
+    </div>
+    <div class="stat-card success">
+        <div class="label">Wins</div>
+        <div class="value">{{ insight.wins }}</div>
+    </div>
+    <div class="stat-card warning">
+        <div class="label">Win Rate</div>
+        <div class="value">{{ insight.win_rate }}%</div>
+    </div>
+    <div class="stat-card">
+        <div class="label">Avg Bid Amount</div>
+        <div class="value" style="font-size:1.2rem">{{ "{:,.0f}".format(insight.avg_bid_amount) }}</div>
+    </div>
+</div>
+
+<div class="two-col">
+    <div class="card">
+        <div class="card-header"><h3>Profile</h3></div>
+        <div class="card-body">
+            <div class="detail-row">
+                <span class="detail-label">Category</span>
+                <span class="detail-value">{{ competitor.category or 'N/A' }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Bid Range</span>
+                <span class="detail-value">{{ "{:,.0f}".format(insight.min_bid) }} - {{ "{:,.0f}".format(insight.max_bid) }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Bidding Trend</span>
+                <span class="detail-value">
+                    <span class="badge badge-{% if insight.recent_trend == 'aggressive' %}cancelled{% elif insight.recent_trend == 'conservative' %}open{% else %}closing-soon{% endif %}">
+                        {{ insight.recent_trend }}
+                    </span>
+                </span>
+            </div>
+            {% if competitor.known_strengths %}
+            <div class="detail-row">
+                <span class="detail-label">Known Strengths</span>
+                <span class="detail-value">{{ competitor.known_strengths }}</span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h3>Active Categories</h3></div>
+        <div class="card-body">
+            {% for cat in insight.categories %}
+            <span class="badge badge-source" style="margin:.2rem">{{ cat }}</span>
+            {% empty %}
+            <p style="color:var(--text-secondary);font-size:.85rem">No category data</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Bid History -->
+<div class="card">
+    <div class="card-header"><h3>Bid History</h3></div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Tender</th>
+                    <th>Bid Amount</th>
+                    <th>Rank</th>
+                    <th>Winner</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bid in bids %}
+                <tr>
+                    <td>
+                        {% if bid.tender %}
+                        <a href="/tenders/{{ bid.tender_id }}" style="color:var(--primary);text-decoration:none">{{ bid.tender.title }}</a>
+                        {% else %}
+                        Tender #{{ bid.tender_id }}
+                        {% endif %}
+                    </td>
+                    <td>{{ "{:,.0f}".format(bid.bid_amount) if bid.bid_amount else 'N/A' }}</td>
+                    <td>{{ bid.rank or 'N/A' }}</td>
+                    <td>
+                        {% if bid.is_winner %}
+                        <span class="badge badge-awarded">Winner</span>
+                        {% else %}
+                        <span class="badge badge-closed">No</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ bid.bid_date.strftime('%d %b %Y') if bid.bid_date else 'N/A' }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="empty-state">No bid history available.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
